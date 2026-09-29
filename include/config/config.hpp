@@ -11,6 +11,15 @@
 //Change so that Target, Toolchain, Mode, etc. inherit from common class?
 class Config{
     private:
+        string project_name;
+
+        string default_toolchain;
+        string default_target;
+
+        string source_dir;
+        string include_dir;
+        string lib_dir;
+
         umap<string, Target> targets;
         umap<string, Toolchain> toolchains;
         umap<string, Mode> build_modes;
