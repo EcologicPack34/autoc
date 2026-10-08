@@ -1,15 +1,11 @@
 #include <iostream>
 #include <filesystem>
 
-#include <unordered_map>
-#include <cstring>
-
 #include "types.hpp"
-#include "file_utils.hpp"
-
-#include "modules/c_cpp_module.hpp"
 
 #include "config/config.hpp"
+#include "config/temp_excep.hpp"
+
 
 const string configFileName{"autoc.toml"};
 
@@ -30,7 +26,18 @@ int main() {
 	main_module.compile();
 	main_module.link();*/
 
-	Config config{filePath};
+
+	/*
+		NOTES:
+			improve exception handling
+			lookup for better exception handling for toml++, including .at_path returns
+	*/
+
+	try{
+		Config config{filePath};
+	}catch(const TempException& err){
+		std::cerr << err.what() << "\n";
+	}
 
 	return 0;
 }
