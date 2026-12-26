@@ -3,6 +3,8 @@
 #include <iostream>
 #include <toml/toml.hpp>
 
+#include "config/temp_excep.hpp"
+
 //Add exepcion checked exception throwing instead of return to know when it fails
 Config::Config(stringview config_path){
     
@@ -12,12 +14,11 @@ Config::Config(stringview config_path){
 
 		//When making common parent class, consider making a generic function to create all maps
 		//Read Targets
-		auto targets_tbl = tbl.at("targets").as_table();
+		auto targets_tbl = tbl.at_path("targets");
 		if(!targets_tbl){
-			std::cerr << "No targets found\n";
-			return;
+			throw TempException{"No targets found"};
 		}
-		for(auto&& [name,value] : *targets_tbl)
+		for(auto&& [name,value] : *targets_tbl.as_table())
 		{
 			auto target_tbl = value.as_table();
             this->targets.emplace(name, Target{name, *target_tbl});
@@ -26,22 +27,20 @@ Config::Config(stringview config_path){
 		//Build and check dependency graph before reading rest
 
 		//Read toolchains
-		auto toolchains_tbl = tbl.at("toolchain").as_table();
+		auto toolchains_tbl = tbl.at_path("toolchain");
 		if(!toolchains_tbl){
-			std::cerr << "No toolchains found\n";
-			return;
+			throw TempException{"No toolchains found"};
 		}
-		for (auto&& [name, value] : *toolchains_tbl){
+		for (auto&& [name, value] : *toolchains_tbl.as_table()){
 			auto toolchain = value.as_table();
 			this-> toolchains.emplace(name, Toolchain{name, *toolchain});
 		}
 		//Read modes
-		auto modes_tbl = tbl.at("modes").as_table();
+		auto modes_tbl = tbl.at_path("modes");
 		if(!modes_tbl){
-			std::cerr << "No build modes found";
-			return;
+			throw TempException{"No build modes found"};
 		}
-		for(auto&& [name, value] : *modes_tbl){
+		for(auto&& [name, value] : *modes_tbl.as_table()){
 			auto mode = value.as_table();
 			this->build_modes.emplace(name, Mode{name, *mode});
 		}
@@ -77,7 +76,9 @@ Config::Config(stringview config_path){
 
 	}
 	catch (const toml::parse_error& err){
-		std::cerr << "Parsing failed: \n" << err << "\n";
-		return;
+		throw TempException{err.what()};
+	}
+	catch (...){
+		throw;
 	}
 }

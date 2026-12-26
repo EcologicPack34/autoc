@@ -3,6 +3,8 @@
 #include <optional>
 #include <iostream>
 
+#include "config/temp_excep.hpp"
+#include <format>
 
 stringview Target::typeToString(Target::Type type){
     
@@ -64,27 +66,27 @@ Target::Target(stringview name, toml::table& target){
     };
     
     auto type = get_string("type");
-    if (!type) return;
+    if (!type) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "type")};
+
     auto typeEnum = Target::typeFromString(*type);
     if(typeEnum == Target::UNKNOWN){
-        std::cerr << "[Target: " << name << "]: Unkown target type '" << *type << "'\n";
-        return;
+        throw TempException{std::format("[Target: {}]: Unkown target type '{}'", name, *type)};
     } 
 
     auto output = get_string("output");
-    if (!output) return;
+    if (!output) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "output")};
 
     auto deps = get_vector("dependencies");
-    if(!deps) return;
+    if(!deps) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "dependencies")};
 
     auto compile_flags = get_vector("compile_flags");
-    if(!compile_flags) return;
+    if(!compile_flags) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "compile_flags")};
 
     auto link_flags = get_vector("link_flags");
-    if(!link_flags) return;
+    if(!link_flags) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "link_flags")};
 
     auto static_libraries = get_vector("static_libraries");
-    if(!static_libraries) return;
+    if(!static_libraries) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "static_libraries")};
 
 
     this->name = name;

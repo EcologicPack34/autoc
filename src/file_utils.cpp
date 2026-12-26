@@ -14,6 +14,8 @@ umap<string, string> map_settings_file(const std::filesystem::path& path){
         return {};
     }
 
+    //THIS IS A TESt
+
     umap<std::string, std::string> map;
 
     string line;
