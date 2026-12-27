@@ -1,5 +1,7 @@
 #example toml configuration (for now)
 
+#TODO: Make settings toml guidelines
+
 #NOTE: Look how to add dynamic library support
 
 #---------------
@@ -39,7 +41,7 @@ cxx = "other++"
 #---------------
 [modes.release]
 #general flags of the mode, added on top of target flags
-#compile_flags = ["-O3", "-pedantic"]
+compile_flags = ["-O3", "-pedantic"]
 link_flags = ["-O3", "-pedantic"]
 defines = ["NDEBUG"]
 
