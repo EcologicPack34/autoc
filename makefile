@@ -69,7 +69,7 @@ INCLUDES := $(if $(wildcard $(INCLUDE_DIR)), $(addprefix -I,$(shell find $(INCLU
 #====== RULES ======
 
 ## build: Compiles the project
-build: $(BUILD_DIR)/$(EXE_NAME) 
+build: dirs $(BUILD_DIR)/$(EXE_NAME) 
 ## build_clean: Compiles the project deleting first previous executables and object files
 build_clean: clean_all build
 
@@ -91,6 +91,10 @@ init:
 	else \
 		echo "Project already initialized. Skipping."; \
 	fi
+
+## dirs: Creates project folders
+dirs:
+	@mkdir -p $(DIRS)
 
 ## delete_all: Removes all files in current dir except for the makefile
 delete_all:
@@ -153,4 +157,4 @@ help:
 #=== DEPS ===
 -include $(DEPS)
 
-.PHONY: init delete_all clean clean_exe clean_all run run_args help install install_path uninstall
+.PHONY: init dirs delete_all clean clean_exe clean_all run run_args help install install_path uninstall

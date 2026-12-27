@@ -12,9 +12,12 @@ class Toolchain{
 
     public:
         Toolchain() = delete;
-        Toolchain(stringview name, toml::table& table);
+        Toolchain(stringview name, stringview c_comp, stringview cpp_comp);
 
         stringview getName() const          {return name;}
         stringview getCCompiler() const     {return c_compiler;}
         stringview getCppCompiler() const   {return cpp_compiler;}
 };
+
+
+optional<Toolchain> parse_toolchain(stringview name, toml::table& table);

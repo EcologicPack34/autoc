@@ -1,7 +1,5 @@
 #pragma once
 
-#include <unordered_map>
-
 #include "types.hpp"
 #include "config/target.hpp"
 #include "config/toolchain.hpp"

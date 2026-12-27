@@ -10,16 +10,18 @@
 
 class Target{
 
+    //static
     public:
         enum Type{
             UNKNOWN,
             EXECUTABLE,
-            STATIC_LIB
+            STATIC_LIB,
+            OBJECT
         };
 
         static stringview typeToString(Type type);
         static Type typeFromString(stringview str);
-
+    
     private:
         string name;
         Type type;
@@ -35,7 +37,8 @@ class Target{
         vec<string> dependencies;
     public:
         Target() = delete;
-        Target(stringview name, toml::table& target);
+        Target(stringview name, Target::Type type, stringview output_name, const vec<string>& compile_flags, 
+                const vec<string>& link_flags, const vec<string>& static_libs, const vec<string>& deps);
 
         stringview getName() const              {return name;}
         Type getType() const  {return type;}
@@ -50,4 +53,4 @@ class Target{
     
 };
 
-//optional<Target> parse_from_table(stringview name, toml::table& target);
+optional<Target> parse_target(stringview name, toml::table& target);

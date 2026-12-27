@@ -6,8 +6,12 @@
 
 #include <format>
 
-//Change return to exception throwing
-Toolchain::Toolchain(stringview name, toml::table& table){
+Toolchain::Toolchain(stringview name, stringview c_comp, stringview cpp_comp) 
+: name{name}, c_compiler{c_comp}, cpp_compiler{cpp_comp}
+{}
+
+
+optional<Toolchain> parse_toolchain(stringview name, toml::table& table){
     auto get_string = [&](const string& key) -> optional<stringview> {
         auto val = table.at(key).value<stringview>();
 
@@ -19,12 +23,10 @@ Toolchain::Toolchain(stringview name, toml::table& table){
     };
     
     auto cc = get_string("cc");
-    if(!cc) throw TempException{std::format("[Toolchain: {}]: Missing '{}' field", name, "cc")};
+    if(!cc) return {};
 
     auto cpp = get_string("cxx");
-    if(!cpp) throw TempException{std::format("[Toolchain: {}]: Missing '{}' field", name, "cxx")};
+    if(!cpp) return {};
 
-    this->name = name;
-    this->c_compiler = *cc;
-    this->cpp_compiler = *cpp;
+    return Toolchain{name, *cc, *cpp};
 }

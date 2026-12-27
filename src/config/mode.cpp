@@ -5,8 +5,12 @@
 #include "config/temp_excep.hpp"
 #include <format>
 
-//Improve exception handling
-Mode::Mode(stringview name, toml::table& table){
+Mode::Mode(stringview name, const vec<string>& compile_flags, const vec<string>& link_flags,
+            const vec<string>& defines)
+: name{name}, compile_flags{compile_flags}, link_flags{link_flags}, defines{defines}
+{}
+
+optional<Mode> parse_mode(stringview name, toml::table& table){
     auto get_vector = [&](const std::string& key) -> optional<vec<string>>
     {
         try{
@@ -35,16 +39,13 @@ Mode::Mode(stringview name, toml::table& table){
     };
 
     auto comp_flags = get_vector("compile_flags");
-    if(!comp_flags) throw TempException{std::format("[Mode: {}]: Missing '{}' field", name, "compile_flags")};
+    if(!comp_flags) return {};
 
     auto link_flags = get_vector("link_flags");
-    if(!link_flags) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "link_flags")};
+    if(!link_flags) return {};
 
     auto defines = get_vector("defines");
-    if(!defines) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "defines")};
+    if(!defines) return {};
 
-    this->name = name;
-    this->compile_flags = *comp_flags;
-    this->link_flags = *link_flags;
-    this->defines = *defines;
+    return Mode{name, *comp_flags, *link_flags, *defines};
 }

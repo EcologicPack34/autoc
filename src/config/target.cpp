@@ -14,6 +14,8 @@ stringview Target::typeToString(Target::Type type){
             return "executable";
         case Target::STATIC_LIB:
             return "static_lib";
+        case Target::OBJECT:
+            return "object";
         default:
             return "unknown";
         }
@@ -21,17 +23,22 @@ stringview Target::typeToString(Target::Type type){
 
 Target::Type Target::typeFromString(stringview str){
     if (str == "executable")
-            return Target::EXECUTABLE;
+        return Target::EXECUTABLE;
+    if (str == "static_lib")
+        return Target::STATIC_LIB;
+    if (str == "object")
+        return Target::OBJECT;
 
-        if (str == "static_lib")
-            return Target::STATIC_LIB;
-
-        return Target::UNKNOWN;
+    return Target::UNKNOWN;
 }
 
+Target::Target(stringview name, Target::Type type, stringview output_name, const vec<string>& compile_flags, 
+                const vec<string>& link_flags, const vec<string>& static_libs, const vec<string>& deps)
+: name{name}, type{type}, output_name{output_name}, compile_flags{compile_flags},
+    link_flags{link_flags}, static_libraries{static_libs}, dependencies{deps}
+{}
 
-//TODO: add exeception throwing instead of return
-Target::Target(stringview name, toml::table& target){
+optional<Target> parse_target(stringview name, toml::table& target){
     auto get_string = [&](const string& key) -> optional<stringview> {
         auto val = target.at(key).value<stringview>();
 
@@ -66,37 +73,28 @@ Target::Target(stringview name, toml::table& target){
     };
     
     auto type = get_string("type");
-    if (!type) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "type")};
+    if (!type) return {};
 
     auto typeEnum = Target::typeFromString(*type);
     if(typeEnum == Target::UNKNOWN){
-        throw TempException{std::format("[Target: {}]: Unkown target type '{}'", name, *type)};
+        return {};
     } 
 
     auto output = get_string("output");
-    if (!output) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "output")};
+    if (!output) return {};
 
     auto deps = get_vector("dependencies");
-    if(!deps) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "dependencies")};
+    if(!deps) return {};
 
     auto compile_flags = get_vector("compile_flags");
-    if(!compile_flags) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "compile_flags")};
+    if(!compile_flags) return {};
 
     auto link_flags = get_vector("link_flags");
-    if(!link_flags) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "link_flags")};
+    if(!link_flags) return {};
 
     auto static_libraries = get_vector("static_libraries");
-    if(!static_libraries) throw TempException{std::format("[Target: {}]: Missing '{}' field", name, "static_libraries")};
+    if(!static_libraries) return {};
 
 
-    this->name = name;
-    this->type = typeEnum;
-    this->output_name = *output;
-
-    this->compile_flags = *compile_flags;
-    this->link_flags = *link_flags;
-
-    this->static_libraries = *static_libraries;
-
-    this->dependencies = *deps;
+    return Target{name, typeEnum, *output, *compile_flags, *link_flags, *static_libraries, *deps};
 }

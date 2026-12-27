@@ -11,7 +11,6 @@ Config::Config(stringview config_path){
 	try{
 		toml::table tbl = toml::parse_file(config_path);
 
-
 		//When making common parent class, consider making a generic function to create all maps
 		//Read Targets
 		auto targets_tbl = tbl.at_path("targets");
@@ -21,7 +20,12 @@ Config::Config(stringview config_path){
 		for(auto&& [name,value] : *targets_tbl.as_table())
 		{
 			auto target_tbl = value.as_table();
-            this->targets.emplace(name, Target{name, *target_tbl});
+			
+			optional<Target> target = parse_target(name, *target_tbl);
+			if (!target) 
+				throw TempException{"Error parsing target"};
+
+            this->targets.emplace(name, *target);
 		}
 
 		//Build and check dependency graph before reading rest
@@ -32,17 +36,28 @@ Config::Config(stringview config_path){
 			throw TempException{"No toolchains found"};
 		}
 		for (auto&& [name, value] : *toolchains_tbl.as_table()){
-			auto toolchain = value.as_table();
-			this-> toolchains.emplace(name, Toolchain{name, *toolchain});
+			auto toolchain_tbl = value.as_table();
+
+			optional<Toolchain> toolchain = parse_toolchain(name, *toolchain_tbl);
+			if (!toolchain)
+				throw TempException{"Error parsing toolchain"};
+
+			this-> toolchains.emplace(name, *toolchain);
 		}
+		
 		//Read modes
 		auto modes_tbl = tbl.at_path("modes");
 		if(!modes_tbl){
 			throw TempException{"No build modes found"};
 		}
 		for(auto&& [name, value] : *modes_tbl.as_table()){
-			auto mode = value.as_table();
-			this->build_modes.emplace(name, Mode{name, *mode});
+			auto mode_tbl = value.as_table();
+
+			optional<Mode> mode = parse_mode(name, *mode_tbl);
+			if (!mode)
+				throw TempException{"Error parsing Mode"};
+
+			this->build_modes.emplace(name, *mode);
 		}
 
 		auto get_string = [&](const string& key) -> optional<stringview> {

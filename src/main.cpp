@@ -10,7 +10,7 @@
 const string configFileName{"autoc.toml"};
 
 int main() {
-	
+
 	auto cwd{ std::filesystem::current_path() };
 	string filePath {cwd / configFileName};
 
