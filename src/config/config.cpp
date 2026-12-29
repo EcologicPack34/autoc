@@ -5,6 +5,8 @@
 
 #include "config/temp_excep.hpp"
 
+#include "logger.hpp"
+
 /******************
  * TARGET PARSING *
  ******************/
@@ -27,6 +29,7 @@ optional<umap<string,Target>> parse_config_targets(toml::table& table){
 	{
 		//duplicate target
 		if (map.contains(string{name})) {
+			logger.log(std::format("[Target]: duplicate target '{}'", name));
 			return {};
 		}
 
@@ -48,7 +51,7 @@ bool validate_config_targets(const umap<string, Target>& targets){
 	for (auto& [name, target] : targets){
 		for (auto& dep : target.getDependencies()){
 			if (!targets.contains(dep)){
-				//error message??? - IDEA: global error class like errno instead of exceptions, easier to handle.
+				logger.log(std::format("[Target {}]: dependency '{}' is not a valid target", name, dep));
 				return false;
 			}
 		}
@@ -60,6 +63,8 @@ bool validate_config_targets(const umap<string, Target>& targets){
 /******************
  * CONFIG PARSING *
  ******************/
+
+//Separate into parse funct and constructor like other modules so exceptions can be removed.
 Config::Config(stringview config_path){
     
 	try{
@@ -76,13 +81,11 @@ Config::Config(stringview config_path){
 		}
 		this->targets = *targets;
 
+		//Separate target validation from parsing (first parse, then validate)
+		//Build and check dependency graph before reading rest
 		if (!validate_config_targets(this->targets)){
 			throw TempException{"Error parsing targets"};
 		}
-
-
-		//Build and check dependency graph before reading rest
-
 
 		//Separate into functions rest of parsing like targets
 
@@ -121,15 +124,19 @@ Config::Config(stringview config_path){
 		}
 
 		auto get_string = [&](const string& key) -> optional<stringview> {
-			//temp, improve this
-			//NOTE: change in all, at throws exception if key not found -> handle that
-			auto val = tbl.at("project").as_table()->at(key).value<stringview>();
-
-			if (!val) {
-				std::cerr << "[Project: " << tbl << "]: Missing '" << key << "'\n";
+			auto* project = tbl.get_as<toml::table>("project");
+			if (!project){
+				logger.log(std::format("[Project]: Missing or invalid 'project' table"));
 				return {};
 			}
-			return *val;
+
+			auto* val = project->get_as<string>(key);
+			if (!val){
+				logger.log(std::format("[Project]: Missing or invalid '{}'", key));
+				return {};
+			}
+
+			return stringview{val->get()};
 		};
 
 

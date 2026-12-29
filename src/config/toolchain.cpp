@@ -5,6 +5,7 @@
 #include "config/temp_excep.hpp"
 
 #include <format>
+#include "logger.hpp"
 
 Toolchain::Toolchain(stringview name, stringview c_comp, stringview cpp_comp) 
 : name{name}, c_compiler{c_comp}, cpp_compiler{cpp_comp}
@@ -13,13 +14,15 @@ Toolchain::Toolchain(stringview name, stringview c_comp, stringview cpp_comp)
 
 optional<Toolchain> parse_toolchain(stringview name, toml::table& table){
     auto get_string = [&](const string& key) -> optional<stringview> {
-        auto val = table.at(key).value<stringview>();
-
+        const auto *val = table.get_as<string>(key);
+        
         if (!val) {
-            std::cerr << "[Toolchain: " << name << "]: Missing '" << key << "'\n";
+            logger.log(std::format("[Toolchain: {}]: missing '{}'", name, key));
+            //std::cerr << "[Target: " << name << "]: Missing '" << key << "'\n";
             return {};
         }
-        return *val;
+
+        return stringview{val->get()};
     };
     
     auto cc = get_string("cc");

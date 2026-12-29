@@ -3,9 +3,13 @@
 #include <optional>
 #include <iostream>
 
-#include "config/temp_excep.hpp"
-#include <format>
+//#include "config/temp_excep.hpp"
 
+#include "logger.hpp"
+
+/******************************
+ * Target Type enum FUNCTIONS *
+ ******************************/
 stringview Target::typeToString(Target::Type type){
     
     switch (type)
@@ -32,6 +36,10 @@ Target::Type Target::typeFromString(stringview str){
     return Target::UNKNOWN;
 }
 
+/*******************
+ * CLASS FUNCTIONS *
+ *******************/
+
 Target::Target(stringview name, Target::Type type, stringview output_name, const vec<string>& compile_flags, 
                 const vec<string>& link_flags, const vec<string>& static_libs, const vec<string>& deps)
 : name{name}, type{type}, output_name{output_name}, compile_flags{compile_flags},
@@ -40,31 +48,35 @@ Target::Target(stringview name, Target::Type type, stringview output_name, const
 
 optional<Target> parse_target(stringview name, toml::table& target){
     auto get_string = [&](const string& key) -> optional<stringview> {
-        auto val = target.at(key).value<stringview>();
-
+        const auto *val = target.get_as<string>(key);
+        
         if (!val) {
-            std::cerr << "[Target: " << name << "]: Missing '" << key << "'\n";
+            logger.log(std::format("[Target: {}]: missing '{}'", name, key));
+            //std::cerr << "[Target: " << name << "]: Missing '" << key << "'\n";
             return {};
         }
-        return *val;
+
+        return stringview{val->get()};
     };
 
     auto get_vector = [&](const std::string& key) -> optional<vec<string>>
     {
-        auto arr = target.at(key).as_array();
+        auto arr = target.get_as<toml::array>(key);
 
         if (!arr) {
-            std::cerr << "[Target: " << name << "]: Missing '" << key << "'\n";
+            logger.log(std::format("[Target: {}]: missing '{}'", name, key));
+            //std::cerr << "[Target: " << name << "]: Missing '" << key << "'\n";
             return {};
         }
 
-        vec<std::string> result;
+        vec<string> result;
 
         for (const auto& item : *arr) {
             auto value = item.value<string>();
 
             if (!value) {
-                std::cerr << "[Target: " << name << "]: Invalid value in '" << key << "'\n";
+                logger.log(std::format("[Target: {}]: Invalid value in '{}'", name, key));
+                //std::cerr << "[Target: " << name << "]: Invalid value in '" << key << "'\n";
                 return {};
             }
             result.push_back(std::move(*value));
@@ -77,6 +89,7 @@ optional<Target> parse_target(stringview name, toml::table& target){
 
     auto typeEnum = Target::typeFromString(*type);
     if(typeEnum == Target::UNKNOWN){
+        logger.log(std::format("[Target: {}]: Invalid target type : {}", name, type));
         return {};
     } 
 
